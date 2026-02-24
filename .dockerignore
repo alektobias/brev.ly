@@ -1,0 +1,25 @@
+# Ignore node_modules because we want a clean bun install inside docker
+node_modules
+apps/*/node_modules
+packages/*/node_modules
+
+# Ignore turbo build cache
+.turbo
+
+# Ignore dotfiles and local configs that aren't needed inside the image
+.env
+.env.*
+.git
+.github
+.vscode
+
+# Ignore output directories and logs
+npm-debug.log
+yarn-error.log
+dist
+build
+.next
+out
+
+# MacOS
+.DS_Store
