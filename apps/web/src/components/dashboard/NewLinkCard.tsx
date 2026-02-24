@@ -9,20 +9,20 @@ import { zodResolver } from "@hookform/resolvers/zod";
 
 const getFrontendUrl = () => typeof window !== 'undefined' ? window.location.host : 'brev.ly';
 
-const generateShortUrl = () => {
-  return getFrontendUrl() + "/" + Math.random().toString(36).substring(2, 9);
+const generateShortCode = () => {
+  return Math.random().toString(36).substring(2, 9);
 };
 
 const formSchema = z.object({
-  originalUrl: z.string().min(1, "Preencha o link original"),
-  shortUrl: z
+  originalUrl: z.url("Insira uma URL válida incluindo https:// ou http://"),
+  code: z
     .string()
-    .min(1, "Preencha o link encurtado")
-    .startsWith(getFrontendUrl() + "/", `O link encurtado deve começar com '${getFrontendUrl()}/'`)
+    .min(1, "Preencha o código do link encurtado")
     .refine(
       (val) => {
+        const fullUrl = `${getFrontendUrl()}/${val}`;
         const links = useLinkStore.getState().links;
-        return !links.some((link) => link.shortUrl === val);
+        return !links.some((link) => link.shortUrl === fullUrl);
       },
       "Esse link encurtado já existe!"
     ),
@@ -44,20 +44,23 @@ export function NewLinkCard() {
     mode: "onChange",
     defaultValues: {
       originalUrl: "",
-      shortUrl: "",
+      code: "",
     },
   });
 
   useEffect(() => {
-    setValue("shortUrl", generateShortUrl());
+    setValue("code", generateShortCode());
   }, [setValue]);
 
   const onSubmit = async (data: FormValues) => {
     try {
-      await addLink(data);
+      await addLink({
+        originalUrl: data.originalUrl,
+        shortUrl: `${getFrontendUrl()}/${data.code}`
+      });
       toast.success("Link criado com sucesso!");
       reset();
-      setValue("shortUrl", generateShortUrl());
+      setValue("code", generateShortCode());
     } catch (error: any) {
       if (error.message === "Code already exists") {
         toast.error("Esse link encurtado já está em uso na base de dados!");
@@ -83,9 +86,10 @@ export function NewLinkCard() {
 
         <Input
           label="LINK ENCURTADO"
-          placeholder={`${getFrontendUrl()}/`}
-          error={errors.shortUrl?.message}
-          {...register("shortUrl")}
+          placeholder="exemplo"
+          prefix={`brev.ly/`}
+          error={errors.code?.message}
+          {...register("code")}
         />
 
         <Button variant="primary" type="submit" size="lg" disabled={!isValid}>
